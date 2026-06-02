@@ -50,7 +50,7 @@ class ResultadosViewModel : ViewModel() {
 
                 optionRepository.getOptions()
                     .onSuccess { opcion ->
-                        _opciones.value = opcion
+                        _opciones.value = opcion.sortedByDescending { it.votes }
                     }
                     .onFailure { error ->
                         _error.value = "Ha ocurrido un error. Intenta refrescar la pagina"

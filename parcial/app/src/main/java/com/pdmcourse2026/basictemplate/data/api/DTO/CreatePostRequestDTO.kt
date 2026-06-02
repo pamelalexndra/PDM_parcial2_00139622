@@ -5,10 +5,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class CreatePostRequestDTO(
-    val id: Int,
-    val name: String,
-    val imageUrl: String,
-    val votes: Int
+    val optionId: Int
 )
 
 

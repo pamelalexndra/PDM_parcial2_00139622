@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class HomeViewModel : ViewModel() {
-    private val optionRepository : OptionRepository = OptionApiRepository()
+    private val optionRepository: OptionRepository = OptionApiRepository()
 
     private val _opciones = MutableStateFlow<List<Opcion>>(emptyList())
     val opciones = _opciones.asStateFlow()
@@ -23,6 +23,9 @@ class HomeViewModel : ViewModel() {
 
     private val _error = MutableStateFlow<String?>(null)
     val error = _error.asStateFlow()
+
+    private val _votedOptionId = MutableStateFlow<Int?>(null)
+    val votedOptionId = _votedOptionId.asStateFlow()
 
     init {
         load()
@@ -55,7 +58,23 @@ class HomeViewModel : ViewModel() {
                 .onFailure { error ->
                     _error.value = "Ha ocurrido un error. Intenta refrescar la pagina"
                 }
-           _refresh.value = false
+            _refresh.value = false
+        }
+    }
+
+    fun votar(opcion: Opcion) {
+        viewModelScope.launch {
+            _loading.value = true
+            _error.value = null
+
+            optionRepository.voteOption(opcion)
+                .onSuccess {
+                    _votedOptionId.value = opcion.id
+                }
+                .onFailure { error ->
+                    _error.value = "Error al registrar el voto. Intenta nuevamente."
+                }
+            _loading.value = false
         }
     }
 }

@@ -13,6 +13,10 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.request.header
 import io.ktor.http.HttpHeaders
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class VoteResponseDTO(val ok: Boolean, val message: String? = null)
 
 class OptionApiRepository : OptionRepository {
     override suspend fun getOptions(): Result<List<Opcion>> {
@@ -22,19 +26,22 @@ class OptionApiRepository : OptionRepository {
         } catch (e: Exception) { return Result.failure(e) }
     }
 
-    override suspend fun postOption(opcion: Opcion): Result<Opcion> {
+    override suspend fun voteOption(opcion: Opcion): Result<Opcion> {
         try {
             val request = CreatePostRequestDTO(
-                id = opcion.id,
-                name = opcion.name,
-                imageUrl = opcion.imageUrl,
-                votes = opcion.votes
+                optionId = opcion.id
             )
-            val response: OptionDTO = KtorClient.client.post("vote") {
+
+            val response: VoteResponseDTO = KtorClient.client.post("vote") {
                 header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
                 setBody(request)
             }.body()
-            return Result.success(response.toModel())
+
+            if (response.ok) {
+                return Result.success(opcion)
+            } else {
+                return Result.failure(Exception(response.message ?: "Error al votar"))
+            }
         } catch (e: Exception) {
             return Result.failure(e)
         }

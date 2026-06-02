@@ -20,7 +20,6 @@ object KtorClient {
 
   private const val API_KEY = BuildConfig.API_TOKEN
 
-
   val client = HttpClient(OkHttp) {
     // Parseo automático de JSON
     install(ContentNegotiation) {
