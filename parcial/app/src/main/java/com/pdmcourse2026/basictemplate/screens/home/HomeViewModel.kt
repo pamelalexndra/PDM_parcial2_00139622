@@ -2,79 +2,51 @@ package com.pdmcourse2026.basictemplate.screens.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.pdmcourse2026.basictemplate.data.repositories.OptionApiRepository
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.pdmcourse2026.basictemplate.data.repositories.OptionRepository
 import com.pdmcourse2026.basictemplate.model.Opcion
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.viewmodel.initializer
+import com.pdmcourse2026.basictemplate.BasicTemplateApplication
 
-class HomeViewModel : ViewModel() {
-    private val optionRepository: OptionRepository = OptionApiRepository()
+class HomeViewModel(
+    private val optionRepository: OptionRepository
+) : ViewModel() {
 
-    private val _opciones = MutableStateFlow<List<Opcion>>(emptyList())
-    val opciones = _opciones.asStateFlow()
-
-    private val _loading = MutableStateFlow<Boolean>(false)
-    val loading = _loading.asStateFlow()
-
-    private val _refresh = MutableStateFlow<Boolean>(false)
-    val refresh = _refresh.asStateFlow()
-
-    private val _error = MutableStateFlow<String?>(null)
-    val error = _error.asStateFlow()
+    val opciones: StateFlow<List<Opcion>> = optionRepository.getOptions()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList()
+        )
 
     private val _votedOptionId = MutableStateFlow<Int?>(null)
     val votedOptionId = _votedOptionId.asStateFlow()
 
-    init {
-        load()
-    }
-
-    fun load() {
-        viewModelScope.launch {
-            _error.value = null
-            _loading.value = true
-            optionRepository.getOptions()
-                .onSuccess { opcion ->
-                    _opciones.value = opcion
-                }
-                .onFailure { error ->
-                    _error.value = "Ha ocurrido un error. Intenta nuevamente"
-                }
-            _loading.value = false
-        }
-    }
-
-    fun refresh() {
-        viewModelScope.launch {
-            _error.value = null
-            _refresh.value = true
-
-            optionRepository.getOptions()
-                .onSuccess { opcion ->
-                    _opciones.value = opcion
-                }
-                .onFailure { error ->
-                    _error.value = "Ha ocurrido un error. Intenta refrescar la pagina"
-                }
-            _refresh.value = false
-        }
-    }
-
     fun votar(opcion: Opcion) {
         viewModelScope.launch {
-            _loading.value = true
-            _error.value = null
+            try {
+                val opcionVotada = opcion.copy(votes = opcion.votes + 1)
+                optionRepository.voteOption(opcionVotada)
+                _votedOptionId.value = opcion.id
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
 
-            optionRepository.voteOption(opcion)
-                .onSuccess {
-                    _votedOptionId.value = opcion.id
-                }
-                .onFailure { error ->
-                    _error.value = "Error al registrar el voto. Intenta nuevamente."
-                }
-            _loading.value = false
+    companion object {
+        val Factory = viewModelFactory {
+            initializer {
+                val app = this[APPLICATION_KEY] as BasicTemplateApplication
+                HomeViewModel(app.appProvider.provideOptionRepository())
+            }
         }
     }
 }

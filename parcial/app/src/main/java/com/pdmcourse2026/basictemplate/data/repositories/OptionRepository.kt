@@ -1,8 +1,9 @@
 package com.pdmcourse2026.basictemplate.data.repositories
 
 import com.pdmcourse2026.basictemplate.model.Opcion
+import kotlinx.coroutines.flow.Flow
 
 interface OptionRepository {
-    suspend fun getOptions(): Result<List<Opcion>>
-    suspend fun voteOption(opcion: Opcion): Result<Opcion>
+    fun getOptions(): Flow<List<Opcion>>
+    suspend fun voteOption(opcion: Opcion)
 }

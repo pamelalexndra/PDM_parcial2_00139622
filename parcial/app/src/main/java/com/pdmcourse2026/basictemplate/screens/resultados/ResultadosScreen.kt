@@ -13,23 +13,20 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pdmcourse2026.basictemplate.ui.components.ItemVotes
 
@@ -37,12 +34,9 @@ import com.pdmcourse2026.basictemplate.ui.components.ItemVotes
 @Composable
 fun ResultadoScreen(
     navigateBack: () -> Unit,
-    viewModel: ResultadosViewModel = viewModel()
+    viewModel: ResultadosViewModel = viewModel(factory = ResultadosViewModel.Factory)
 ) {
-    val opciones by viewModel.opciones.collectAsState()
-    val loading by viewModel.loading.collectAsState()
-    val error by viewModel.error.collectAsState()
-    val refresh by viewModel.refresh.collectAsState()
+    val opciones by viewModel.opciones.collectAsStateWithLifecycle()
 
     val darkBlue = Color(0xFF3B3285)
     val bgColor = Color(0xFFF5F5F5)
@@ -83,56 +77,21 @@ fun ResultadoScreen(
         },
         containerColor = bgColor
     ) { innerPadding ->
-        when {
-            loading -> {
-                Box(modifier = Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = darkBlue)
-                }
-            }
-
-            error != null -> {
-                Column(
-                    modifier = Modifier.fillMaxSize().padding(innerPadding),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp, alignment = Alignment.CenterVertically)
-                ) {
-                    Text(text = "$error", textAlign = TextAlign.Center)
-                    Button(
-                        onClick = { viewModel.load() },
-                        colors = ButtonDefaults.buttonColors(containerColor = darkBlue)
-                    ) {
-                        Text(text = "Reintentar")
-                    }
-                }
-            }
-
-            else -> {
-                Column(
-                    modifier = Modifier.fillMaxSize().padding(innerPadding),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = "↻ deslizá para actualizar",
-                        color = Color(0xFF1E8F4E),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(vertical = 12.dp)
-                    )
-
-                    PullToRefreshBox(
-                        isRefreshing = refresh,
-                        onRefresh = { viewModel.refresh() },
-                        modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp)
-                    ) {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            items(opciones) { opcion ->
-                                ItemVotes(opcion = opcion)
-                            }
-                        }
-                    }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(opciones) { opcion ->
+                    ItemVotes(opcion = opcion)
                 }
             }
         }
